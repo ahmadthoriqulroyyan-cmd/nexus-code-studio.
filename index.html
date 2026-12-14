@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nexus Code Studio</title>
+<meta name="claude:search" content="Nexus Code Studio is a lightweight mini-IDE and code playground. Edit HTML, CSS and JavaScript files in tabs, use a mobile quick-symbol bar, and see a live sandboxed preview with a console. Dark theme, responsive for phone and desktop, similar to CodePen or a mobile code editor.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nexus">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+:root{--bg:#0a0e17;--bg2:#111827;--panel:#151C2C;--bd:#273449;--ac:#6366F1;--ac2:#22D3EE;--ok:#22C55E;--err:#EF4444;--warn:#F59E0B;--tx:#E5E7EB;--mu:#94A3B8;--fs:13px;--lh:20px;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;height:var(--vh,100%)}
+button{font:inherit;color:inherit;background:var(--bg2);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;cursor:pointer;touch-action:manipulation;min-height:34px}
+button:hover{border-color:var(--ac)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ac2);outline-offset:1px}
+#top{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg2);border-bottom:1px solid var(--bd)}
+.logo{font-weight:700;color:var(--ac2)}#proj{color:var(--mu);font-size:13px}.sp{flex:1}
+#run{background:var(--ac);border-color:var(--ac);font-weight:600}#stop{color:var(--err)}
+main{flex:1;min-height:0;display:grid;gap:8px;padding:8px;grid-template-columns:230px 1fr 1fr;grid-template-rows:1fr 190px;grid-template-areas:"files edit prev" "files cons cons"}
+.panel{background:var(--panel);border:1px solid var(--bd);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:0;min-width:0}
+#files{grid-area:files}#edit{grid-area:edit}#prev{grid-area:prev}#cons{grid-area:cons}
+.ph{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--bd);font-size:12px;letter-spacing:.05em;color:var(--mu);text-transform:uppercase}
+.ph button{margin-left:auto;padding:2px 10px;min-height:28px;text-transform:none}.ph button+button{margin-left:0}
+#pst{text-transform:none;color:var(--ac2)}
+label.live{margin-left:auto;display:flex;gap:4px;align-items:center;text-transform:none}
+#tree{list-style:none;margin:0;padding:6px;overflow:auto;flex:1}
+#tree li{display:flex;align-items:center;gap:2px}
+#tree .f{flex:1;text-align:left;border:0;background:none;padding:6px 8px;border-radius:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tree .f.on{background:rgba(99,102,241,.22);color:#fff}
+#tree .dir{color:var(--mu);font-size:12px;padding:6px 8px 2px}
+#tree .i{border:0;background:none;padding:0 6px;min-height:30px;color:var(--mu)}
+#tabs{display:flex;overflow-x:auto;background:var(--bg2);border-bottom:1px solid var(--bd);scrollbar-width:none}
+.tab{display:flex;align-items:center;white-space:nowrap;border-right:1px solid var(--bd);color:var(--mu)}
+.tab button{border:0;background:none;border-radius:0;min-height:38px}
+.tab.on{background:var(--panel);color:var(--tx);box-shadow:inset 0 -2px var(--ac)}
+.tab .x{padding:0 10px 0 0}
+.ed{position:relative;flex:1;display:flex;min-height:0;overflow:hidden;background:var(--bg)}
+#gut{width:46px;flex:none;overflow:hidden;border-right:1px solid var(--bd);color:#475569;text-align:right;user-select:none}
+#gin,#hl,#ta{font:var(--fs)/var(--lh) ui-monospace,"SF Mono",Menlo,Consolas,monospace;tab-size:var(--tab,2)}
+#gin{padding:10px 8px 10px 0;white-space:pre}
+.code{position:relative;flex:1;min-width:0}
+#hl,#ta{position:absolute;inset:0;margin:0;border:0;padding:10px 12px;white-space:pre}
+#hl{overflow:hidden;pointer-events:none}#hlc{display:block;font:inherit;will-change:transform}
+#ta{background:transparent;color:transparent;caret-color:var(--tx);resize:none;overflow:auto;outline:none;width:100%;height:100%}
+#ta::selection{background:rgba(99,102,241,.45)}
+.tc{color:#64748B;font-style:italic}.ts{color:#86EFAC}.tn{color:#FDBA74}.tk{color:#A5B4FC}
+#sym{display:none;gap:6px;overflow-x:auto;padding:6px;background:var(--bg2);border-top:1px solid var(--bd);scrollbar-width:none}
+#sym button{flex:none;min-width:44px;min-height:44px;font:600 16px ui-monospace,Menlo,monospace}
+#frame{flex:1;border:0;background:#fff;width:100%}
+#out{flex:1;overflow:auto;padding:6px 10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.cl{white-space:pre-wrap;word-break:break-word;border-bottom:1px solid rgba(39,52,73,.5);padding:2px 0}
+.cl.error{color:var(--err)}.cl.warn{color:var(--warn)}.cl.info{color:var(--ac2)}.cl.sys{color:var(--mu)}
+#nav{display:none;background:var(--bg2);border-top:1px solid var(--bd)}
+#nav button{flex:1;border:0;border-radius:0;min-height:52px;color:var(--mu)}
+#nav button.on{color:var(--ac2);box-shadow:inset 0 2px var(--ac2)}
+#sb{display:flex;gap:12px;padding:3px 12px;font-size:12px;color:var(--mu);background:var(--bg2);border-top:1px solid var(--bd)}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+#ov.on{display:flex}
+#dl{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:16px;width:min(380px,100%)}
+#dl h3{margin:0 0 8px;font-size:15px}#dl p{margin:0 0 10px;color:var(--mu);font-size:12px}
+#dl input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:16px;margin-bottom:12px}
+#dl .r{display:flex;gap:8px;justify-content:flex-end}#dok{background:var(--ac);border-color:var(--ac)}
+#inst{display:flex;align-items:center;gap:6px;border-color:var(--ac2);color:var(--ac2);transition:background .15s,transform .1s}
+#inst[hidden]{display:none}#inst:hover{background:rgba(34,211,238,.12)}#inst:active{transform:scale(.96)}
+#net{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mu)}#net i{width:8px;height:8px;border-radius:50%;background:var(--ok)}#net.off i{background:var(--warn)}
+body.lock{overflow:hidden}
+#im{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}#im.on{display:flex}
+#ib{background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:18px;width:min(420px,100%);max-height:100%;overflow:auto;touch-action:pan-y}
+.imh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.imh h3{margin:0;flex:1;font-size:16px}
+#imw{margin:0 0 10px;color:var(--warn);font-size:12px}#imw:empty{display:none}
+#ims{list-style:none;margin:0 0 12px;padding:0;counter-reset:s}
+#ims li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--bd);border-radius:10px;margin-bottom:8px;background:var(--bg2)}
+#ims li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--ac);display:grid;place-items:center;font-weight:700;font-size:13px}
+#img{width:100%;background:var(--ac);border-color:var(--ac)}
+:root[data-theme=light]{--bg:#F8FAFC;--bg2:#EEF2F7;--panel:#fff;--bd:#CBD5E1;--ac:#4F46E5;--ac2:#0E7490;--tx:#0F172A;--mu:#475569;--ok:#15803D;--err:#B91C1C;--warn:#B45309;color-scheme:light}
+[data-theme=light] .tc{color:#64748B}[data-theme=light] .ts{color:#15803D}[data-theme=light] .tn{color:#C2410C}[data-theme=light] .tk{color:#4338CA}[data-theme=light] #tree .f.on{color:var(--tx)}[data-theme=light] #gut{color:#94A3B8}
+#run,#dok,#img{color:#fff}
+#pname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fa{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-top:1px solid var(--bd)}#fa button{flex:1 1 auto}
+#fb{display:flex;flex-wrap:wrap;gap:6px;padding:6px;background:var(--bg2);border-bottom:1px solid var(--bd)}#fb[hidden]{display:none}
+#fb input{flex:1 1 110px;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:16px}#fc{color:var(--mu);font-size:12px;align-self:center}
+#gm{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;z-index:8;padding:16px}#gm.on{display:flex}
+#gb{background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:18px;width:min(440px,100%);max-height:100%;overflow:auto;touch-action:pan-y}
+#gc p{margin:0 0 10px;color:var(--mu);font-size:12px}#gc>button{width:100%;margin-bottom:8px}
+label.sr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}
+label.sr select{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px;font-size:16px}label.sr input{width:22px;height:22px}
+.pr{display:flex;gap:2px;margin-bottom:6px}.pr button{width:auto}.pr .f{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pr .f.on{background:rgba(99,102,241,.22)}.pr .i{border:0;background:none;color:var(--mu)}
+@media (max-width:899px) and (orientation:landscape) and (max-height:520px){#top{padding:4px 8px}#nav button{min-height:40px;font-size:11px}#sym button{min-height:36px}.ph{padding:3px 10px}}
+@media (max-width:480px){#net .t,#inst .lbl{display:none}#top{gap:6px}}
+@media (max-width:899px){
+:root{--fs:16px;--lh:24px}
+main{display:block;padding:6px}
+.panel{display:none;height:100%}
+body[data-view=files] #files,body[data-view=editor] #edit,body[data-view=preview] #prev,body[data-view=console] #cons{display:flex}body[data-view=shader] #shader{display:flex}
+#nav{display:flex}#sym{display:flex}#sb{display:none}#proj{display:none}
+body:not([data-view=editor]) #sym{display:none}
+}
+.logo{display:flex;align-items:center;gap:7px}.logo img{display:block}
+#bsh{border-color:var(--ac)}
+#shader{grid-area:1/1/3/4;display:none}
+body[data-view=shader] #shader{display:flex}
+body[data-view=shader] main>.panel:not(#shader){display:none}
+.tag{text-transform:none;color:var(--ac2);border:1px solid var(--bd);border-radius:6px;padding:0 6px}
+#sfps{margin-left:auto;color:var(--ok);text-transform:none}#sres{text-transform:none}
+#sbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--bd)}
+#sbar select{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px;font-size:16px}
+#sbar label{display:flex;gap:4px;align-items:center;color:var(--mu);font-size:12px}
+#sbody{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}
+#sstage{position:relative;background:#000;min-height:0;min-width:0}
+#sstage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#smsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:var(--warn);pointer-events:none}
+#sfsx{display:none;position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:2}
+#sstage.fs,#sstage:fullscreen{position:fixed;inset:0;z-index:7;width:auto;height:auto}
+#sstage.fs #sfsx,#sstage:fullscreen #sfsx{display:block}
+#sedit{display:flex;flex-direction:column;min-height:0;min-width:0;border-left:1px solid var(--bd)}
+#stabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--bd)}
+#stabs button{flex:1;border:0;border-radius:0;min-height:40px;color:var(--mu)}
+#stabs button.on{color:var(--tx);box-shadow:inset 0 -2px var(--ac)}
+#sedit textarea{flex:1;min-height:0;width:100%;background:var(--bg);color:var(--tx);border:0;padding:10px 12px;font:var(--fs)/var(--lh) ui-monospace,"SF Mono",Menlo,Consolas,monospace;tab-size:var(--tab,2);resize:none;white-space:pre;overflow:auto;outline:none}
+#sedit textarea[hidden]{display:none}
+#ssym{display:none;gap:6px;overflow-x:auto;padding:6px;background:var(--bg2);border-top:1px solid var(--bd);scrollbar-width:none}
+#ssym button{flex:none;min-width:44px;min-height:44px;font:600 15px ui-monospace,Menlo,monospace}
+#sdiag{margin:0;max-height:32%;overflow:auto;padding:6px 10px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--err);border-top:1px solid var(--bd);white-space:pre-wrap}#sdiag.ok{color:var(--ok)}
+#tree,#out,#tabs,#sym,#ssym,#gc,#gb,#ib,#sdiag,#sedit textarea{-webkit-overflow-scrolling:touch}
+@media (max-width:899px){#bsh{display:none}#sbody{display:flex;flex-direction:column}#sstage{flex:none;height:36%;min-height:150px}#sedit{flex:1;border-left:0;border-top:1px solid var(--bd)}#ssym{display:flex}#sbar button,#sbar select{min-height:44px}#nav button{font-size:12px}}
+@media (max-width:899px) and (orientation:landscape) and (max-height:520px){#sbody{flex-direction:row}#sstage{height:auto;width:45%;flex:none}#sbar button,#sbar select{min-height:36px}}
+</style>
+</head>
+<body data-view="editor">
+<header id="top">
+  <span class="logo"><img id="logoimg" alt="" width="26" height="26"> Nexus</span><span id="proj">MyProject</span><span class="sp"></span>
+  <button id="bsh" aria-label="Toggle Shader Studio">◈ Shader</button>
+  <span id="net" role="status"><i></i><span class="t">Online</span></span>
+  <button id="inst" aria-label="Install app" hidden>⤓ <span class="lbl">Install</span></button>
+  <button id="run" aria-label="Run project (Ctrl+R)">▶ Run</button>
+  <button id="stop" aria-label="Stop preview">■ Stop</button>
+</header>
+<main>
+  <aside id="files" class="panel" aria-label="File explorer">
+    <div class="ph"><span id="pname">Files</span> <button id="newf" aria-label="New file (Ctrl+N)">＋ New</button></div>
+    <ul id="tree"></ul>
+    <div id="fa"><button id="bproj">📂 Projects</button><button id="bexp">⬇ Export</button><button id="bset">⚙ Settings</button></div>
+  </aside>
+  <section id="edit" class="panel" aria-label="Editor">
+    <div id="tabs" role="tablist"></div>
+    <div id="fb" hidden><input id="fi" placeholder="Find" aria-label="Find"><input id="ri" placeholder="Replace" aria-label="Replace with"><button id="fv" aria-label="Previous match">‹</button><button id="fn" aria-label="Next match">›</button><button id="fr">Replace</button><button id="fall">All</button><span id="fc" role="status"></span><button id="fx" aria-label="Close find">✕</button></div>
+    <div class="ed">
+      <div id="gut" aria-hidden="true"><div id="gin"></div></div>
+      <div class="code">
+        <pre id="hl" aria-hidden="true"><code id="hlc"></code></pre>
+        <textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Code editor"></textarea>
+      </div>
+    </div>
+    <div id="sym" aria-label="Quick symbols"></div>
+  </section>
+  <section id="prev" class="panel" aria-label="Live preview">
+    <div class="ph">Preview <span id="pst">Idle</span>
+      <label class="live"><input type="checkbox" id="live" checked> Live</label>
+      <button id="refresh" aria-label="Refresh preview">⟳</button></div>
+    <iframe id="frame" sandbox="allow-scripts" title="Live preview"></iframe>
+  </section>
+  <section id="shader" class="panel" aria-label="Shader Studio">
+    <div class="ph">Shader Studio <span class="tag">WebGL 2.0</span><span id="sfps" aria-live="off"></span><span id="sres"></span></div>
+    <div id="sbar">
+      <button id="splay" aria-pressed="true">⏸ Stop</button><button id="sreset">↺ Reset</button>
+      <label>Scale <select id="sscale" aria-label="Render scale"><option value="0.25">25%</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select></label>
+      <button id="sfs" aria-label="Fullscreen preview">⛶</button>
+    </div>
+    <div id="sbody">
+      <div id="sstage"><div id="smsg" role="alert"></div><button id="sfsx" aria-label="Exit fullscreen">✕</button></div>
+      <div id="sedit">
+        <div id="stabs" role="tablist"><button data-t="frag" class="on" role="tab" aria-selected="true">Fragment</button><button data-t="vert" role="tab" aria-selected="false">Vertex</button></div>
+        <textarea id="sfrag" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Fragment shader"></textarea>
+        <textarea id="svert" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Vertex shader" hidden></textarea>
+        <div id="ssym" aria-label="Quick symbols"></div>
+        <pre id="sdiag" role="status"></pre>
+      </div>
+    </div>
+  </section>
+  <section id="cons" class="panel" aria-label="Console">
+    <div class="ph">Console <button id="cclr">Clear</button></div>
+    <div id="out" role="log" aria-live="polite"></div>
+  </section>
+</main>
+<nav id="nav" aria-label="Views">
+  <button data-v="files">📁<br>Files</button><button data-v="editor" class="on">✎<br>Editor</button>
+  <button data-v="preview">▣<br>Preview</button><button data-v="console">›_<br>Console</button><button data-v="shader">◈<br>Shader</button>
+</nav>
+<div id="sb"><span id="sl">Ln 1, Col 1</span><span id="sg">HTML</span><span id="sst">Ready</span><span id="sof">Offline: checking…</span></div>
+<div id="gm"><div id="gb" role="dialog" aria-modal="true" aria-labelledby="gt"><div class="imh"><h3 id="gt"></h3><button id="gx" aria-label="Close">✕</button></div><div id="gc"></div></div></div>
+<div id="im"><div id="ib" role="dialog" aria-modal="true" aria-labelledby="imt" aria-describedby="imw"><div class="imh"><h3 id="imt">Install Nexus Code Studio</h3><button id="imx" aria-label="Close">✕</button></div><p id="imw"></p><ol id="ims"></ol><button id="img">Got it</button></div></div>
+<div id="ov"><div id="dl" role="dialog" aria-modal="true"><h3 id="dt"></h3><p id="dp"></p><input id="di" aria-label="Name"><div class="r"><button id="dc">Cancel</button><button id="dok">OK</button></div></div></div>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s),KEY='nexus.p1';
+const STARTER={
+'index.html':`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hello Nexus</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <h1>Hello, Nexus 👋</h1>
+    <p>Edit the files and press Run.</p>
+    <button id="btn">Clicked 0 times</button>
+  </main>
+  <script src="script.js"><\/script>
+</body>
+</html>
+`,
+'style.css':`body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  font-family: system-ui, sans-serif;
+  background: linear-gradient(135deg, #1e1b4b, #0e7490);
+  color: #fff;
+}
+.card {
+  text-align: center;
+  padding: 32px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .1);
+}
+button {
+  font-size: 16px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #6366F1;
+  color: #fff;
+}
+`,
+'script.js':`let count = 0;
+const btn = document.getElementById('btn');
+
+btn.addEventListener('click', () => {
+  count++;
+  btn.textContent = 'Clicked ' + count + ' times';
+  console.log('Click #' + count);
+  if (count === 5) console.warn('Five clicks!');
+});
+
+console.log('script.js loaded');
+`,
+'README.md':'# MyProject\n\nUse folder/name.ext when creating a file to organize it in a folder.\n'};
+
+const SETD={theme:'dark',fs:13,tab:2,autosave:true};const S=Object.assign({},SETD,(()=>{try{return JSON.parse(localStorage.getItem('nexus.settings'))||{}}catch(e){return{}}})());let P=load(),saveT,warned=false;
+function load(){try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);if(p&&p.files&&Array.isArray(p.open))return p}}catch(e){}
+ return{name:'MyProject',files:{...STARTER},open:['index.html','style.css','script.js'],active:'index.html'}}
+const status=t=>{$('#sst').textContent=t};
+function save(now){clearTimeout(saveT);const go=()=>{try{persist()}catch(e){status('Save failed');if(!warned){warned=true;log('warn','Autosave unavailable: '+e.message)}}};
+ if(now)go();else if(S.autosave){status('Editing…');saveT=setTimeout(go,600)}else status('Unsaved changes')}
+
+/* ---------- syntax highlighting ---------- */
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const KW='const|let|var|function|return|if|else|for|while|do|class|extends|new|import|export|from|default|async|await|try|catch|finally|throw|switch|case|break|continue|this|typeof|instanceof|of|in|true|false|null|undefined|interface|type|enum|public|private|static';
+const RULES={
+ js:{re:new RegExp('(\\/\\/.*|\\/\\*[\\s\\S]*?\\*\\/)|("(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\'|`(?:\\\\.|[^`\\\\])*`)|\\b(\\d+\\.?\\d*)\\b|\\b('+KW+')\\b','g'),c:['c','s','n','k']},
+ css:{re:/(\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(#[0-9a-fA-F]{3,8}\b|\b\d+\.?\d*(?:px|em|rem|%|vh|vw|s|ms|deg)?)|([\w-]+(?=\s*:))|(@[\w-]+)/g,c:['c','s','n','k','k']},
+ html:{re:/(<!--[\s\S]*?-->)|(<\/?[a-zA-Z][\w-]*|\/?>)|("[^"]*"|'[^']*')|(\s[\w:-]+(?==))/g,c:['c','k','s','n']}};
+function hl(code,l){const d=RULES[l];if(!d)return esc(code);let o='',i=0,m;d.re.lastIndex=0;
+ while((m=d.re.exec(code))){if(!m[0]){d.re.lastIndex++;continue}o+=esc(code.slice(i,m.index));let g=1;while(m[g]===undefined)g++;o+='<span class="t'+d.c[g-1]+'">'+esc(m[0])+'</span>';i=m.index+m[0].length}
+ return o+esc(code.slice(i))}
+const LANG={js:'js',mjs:'js',ts:'js',css:'css',html:'html',htm:'html',md:'md'};
+const LNAME={js:'JavaScript',css:'CSS',html:'HTML',md:'Markdown'};
+const lang=n=>LANG[(n.split('.').pop()||'').toLowerCase()]||'txt';
+
+/* ---------- editor ---------- */
+const ta=$('#ta'),hlc=$('#hlc'),gin=$('#gin');let lines=0;
+function paint(){const l=lang(P.active||'');hlc.innerHTML=hl(ta.value,l)+'\n';
+ const n=ta.value.split('\n').length;if(n!==lines){lines=n;gin.textContent=Array.from({length:n},(_,i)=>i+1).join('\n')}
+ $('#sg').textContent=LNAME[l]||'Plain text';syncScroll();caret()}
+function syncScroll(){hlc.style.transform='translate('+(-ta.scrollLeft)+'px,'+(-ta.scrollTop)+'px)';gin.style.transform='translateY('+(-ta.scrollTop)+'px)'}
+function caret(){const p=ta.value.slice(0,ta.selectionStart).split('\n');$('#sl').textContent='Ln '+p.length+', Col '+(p[p.length-1].length+1)}
+function insert(t){ta.focus();if(!document.execCommand('insertText',false,t)){ta.setRangeText(t,ta.selectionStart,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}}
+let liveT;
+ta.addEventListener('input',()=>{if(!P.active)return;P.files[P.active]=ta.value;paint();save();
+ if($('#live').checked&&isDesktop()){clearTimeout(liveT);liveT=setTimeout(()=>run(false),800)}});
+ta.addEventListener('scroll',syncScroll,{passive:true});
+['keyup','click','select'].forEach(e=>ta.addEventListener(e,caret));
+ta.addEventListener('keydown',e=>{
+ if(e.key==='Tab'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();insert(' '.repeat(S.tab))}
+ else if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey){const v=ta.value,s=ta.selectionStart,ls=v.lastIndexOf('\n',s-1)+1,ind=(v.slice(ls,s).match(/^\s*/)||[''])[0],prev=v[s-1];
+  e.preventDefault();insert('\n'+ind+(/[{(\[]/.test(prev)?' '.repeat(S.tab):''))}});
+const isDesktop=()=>matchMedia('(min-width:900px)').matches;
+
+/* ---------- files, tabs ---------- */
+function openFile(n){if(!(n in P.files))return;if(!P.open.includes(n))P.open.push(n);P.active=n;ta.disabled=false;ta.value=P.files[n];lines=0;paint();renderTabs();renderTree();save();if(!isDesktop())view('editor')}
+function closeTab(n){const i=P.open.indexOf(n);if(i<0)return;P.open.splice(i,1);
+ if(P.active===n){const nx=P.open[i]||P.open[i-1]||null;if(nx)return openFile(nx);P.active=null;ta.value='';ta.disabled=true;paint()}
+ renderTabs();renderTree();save()}
+function renderTabs(){const t=$('#tabs');t.textContent='';P.open.forEach(n=>{const d=document.createElement('div');d.className='tab'+(n===P.active?' on':'');d.setAttribute('role','tab');
+ const a=document.createElement('button');a.textContent=n;a.onclick=()=>openFile(n);const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','Close '+n);x.onclick=()=>closeTab(n);d.append(a,x);t.append(d)})}
+function renderTree(){const t=$('#tree');t.textContent='';let last='';
+ Object.keys(P.files).sort((a,b)=>a.localeCompare(b)).forEach(n=>{const parts=n.split('/'),dir=parts.slice(0,-1).join('/');
+  if(dir!==last){last=dir;if(dir){const h=document.createElement('li');h.className='dir';h.textContent='▾ '+dir+'/';t.append(h)}}
+  const li=document.createElement('li');const b=document.createElement('button');b.className='f'+(n===P.active?' on':'');b.textContent=(dir?'   ':'')+parts[parts.length-1];b.title=n;b.onclick=()=>openFile(n);
+  const r=document.createElement('button');r.className='i';r.textContent='✎';r.setAttribute('aria-label','Rename '+n);r.onclick=()=>renameFile(n);
+  const d=document.createElement('button');d.className='i';d.textContent='✕';d.setAttribute('aria-label','Delete '+n);d.onclick=()=>deleteFile(n);li.append(b,r,d);t.append(li)})}
+const clean=s=>s.trim().replace(/^\.?\/+/,'').replace(/\/{2,}/g,'/');
+function newFile(){ask('New file','Use folder/name.ext to place it in a folder.','',v=>{const n=clean(v);if(!n||n.endsWith('/'))return;if(!(n in P.files))P.files[n]='';openFile(n)})}
+function renameFile(o){ask('Rename file','',o,v=>{const n=clean(v);if(!n||n===o)return;if(n in P.files)return log('error','A file named "'+n+'" already exists.');
+ P.files[n]=P.files[o];delete P.files[o];P.open=P.open.map(x=>x===o?n:x);if(P.active===o)P.active=n;if(P.active)openFile(P.active);else{renderTabs();renderTree();save()}})}
+function deleteFile(n){ask('Delete "'+n+'"?','This cannot be undone.',null,()=>{delete P.files[n];closeTab(n);if(P.open.indexOf(n)<0)P.open=P.open.filter(x=>x!==n);renderTabs();renderTree();save()},'Delete')}
+
+/* ---------- dialog (prompt/confirm are blocked in published pages) ---------- */
+let dcb=null;
+function ask(title,hint,val,cb,okLabel){$('#dt').textContent=title;$('#dp').textContent=hint;const i=$('#di');i.style.display=val===null?'none':'block';i.value=val||'';$('#dok').textContent=okLabel||'OK';dcb=cb;$('#ov').classList.add('on');(val===null?$('#dok'):i).focus()}
+function dclose(ok){$('#ov').classList.remove('on');const c=dcb;dcb=null;if(ok&&c)c($('#di').value)}
+$('#dok').onclick=()=>dclose(true);$('#dc').onclick=()=>dclose(false);
+$('#di').addEventListener('keydown',e=>{if(e.key==='Enter')dclose(true)});
+$('#ov').addEventListener('keydown',e=>{if(e.key==='Escape')dclose(false)});
+
+/* ---------- console ---------- */
+function log(type,msg){const o=$('#out'),d=document.createElement('div');d.className='cl '+type;d.textContent=msg;o.append(d);while(o.childElementCount>500)o.firstChild.remove();o.scrollTop=o.scrollHeight}
+$('#cclr').onclick=()=>{$('#out').textContent=''};
+
+/* ---------- preview ---------- */
+const BRIDGE='(function(){var P=parent;function f(v){if(typeof v==="string")return v;if(v instanceof Error)return v.stack||v.message;try{return JSON.stringify(v,null,1)}catch(e){return String(v)}}'+
+ 'function s(t,a){try{P.postMessage({__nx:1,t:t,m:Array.prototype.map.call(a,f).join(" ")},"*")}catch(e){}}'+
+ '["log","info","warn","error"].forEach(function(k){var o=console[k];console[k]=function(){s(k,arguments);o.apply(console,arguments)}});'+
+ 'window.addEventListener("error",function(e){s("error",[e.message+(e.lineno?" (line "+e.lineno+")":"")])});'+
+ 'window.addEventListener("unhandledrejection",function(e){s("error",["Unhandled promise rejection: "+f(e.reason)])});})();';
+const inl=s=>s.replace(/<\/script/gi,'<\\/script');
+function build(bridge=true){let n=P.files['index.html']!==undefined?'index.html':Object.keys(P.files).find(k=>/\.html?$/i.test(k));
+ if(!n)return null;const get=p=>P.files[p.replace(/^\.?\//,'')];let h=P.files[n];
+ h=h.replace(/<link[^>]*href=["']([^"']+\.css)["'][^>]*>/gi,(m,p)=>get(p)!==undefined?'<style>'+get(p)+'</style>':m);
+ h=h.replace(/<script([^>]*)src=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,(m,a,p,b)=>get(p)!==undefined?'<script'+a+b+'>'+inl(get(p))+'<\/script>':m);
+ if(!bridge)return h;const tag='<script>'+BRIDGE+'<\/script>';return /<head[^>]*>/i.test(h)?h.replace(/<head[^>]*>/i,m=>m+tag):tag+h}
+const frame=$('#frame');
+function run(manual){const doc=build();if(doc===null){log('error','No HTML file found. Create an index.html to preview.');return}
+ if(manual!==false){$('#out').textContent='';log('sys','▶ Run '+new Date().toLocaleTimeString());if(!isDesktop())view('preview')}
+ frame.srcdoc=doc;$('#pst').textContent='Running'}
+function stop(){frame.srcdoc='<body style="background:#0B0F19">';$('#pst').textContent='Stopped';log('sys','■ Stopped')}
+window.addEventListener('message',e=>{const d=e.data;if(e.source!==frame.contentWindow||!d||d.__nx!==1||typeof d.m!=='string'||typeof d.t!=='string')return;
+ log(['log','info','warn','error'].includes(d.t)?d.t:'log',d.m.slice(0,4000))});
+$('#run').onclick=()=>run(true);$('#stop').onclick=stop;$('#refresh').onclick=()=>run(true);$('#newf').onclick=newFile;
+
+/* ---------- symbols, nav, shortcuts ---------- */
+['{','}',';','(',')','[',']','<','>','=>','=','!','+','-','/',':','"',"'"].forEach(s=>{const b=document.createElement('button');b.textContent=s;b.setAttribute('aria-label','Insert '+s);
+ b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('mousedown',e=>e.preventDefault());b.onclick=()=>{if(!ta.disabled)insert(s)};$('#sym').append(b)});
+function view(v){document.body.dataset.view=v;shaderHook(v);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>view(b.dataset.v));
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;const k=e.key.toLowerCase();
+ if(k==='s'){e.preventDefault();save(true)}else if(k==='r'){e.preventDefault();run(true)}
+ else if(k==='n'){e.preventDefault();newFile()}else if(k==='f'){e.preventDefault();openFind(false)}else if(k==='h'){e.preventDefault();openFind(true)}else if(k==='w'&&document.activeElement===ta&&P.active){e.preventDefault();closeTab(P.active)}});
+if(window.visualViewport){const f=()=>document.documentElement.style.setProperty('--vh',visualViewport.height+'px');visualViewport.addEventListener('resize',f);f()}
+
+/* ---------- PWA: manifest, service worker, install ---------- */
+const SW_SRC=[
+"const C='nexus-v4';",
+"self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./'])).then(()=>self.skipWaiting())));",
+"self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));",
+"self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;",
+"if(r.mode==='navigate'){e.respondWith(fetch(r).then(x=>{const y=x.clone();caches.open(C).then(c=>c.put('./',y));return x}).catch(()=>caches.match('./')));return}",
+"e.respondWith(caches.match(r).then(m=>m||fetch(r).then(x=>{if(x.ok){const y=x.clone();caches.open(C).then(c=>c.put(r,y))}return x})))});"
+].join('\n');
+const WING='<path d="M232 236C170 214 110 170 52 98c66 14 126 40 174 86z" fill="url(#gA)"/><path d="M232 270C160 260 96 232 40 178c68-2 132 18 186 48z" fill="url(#gB)"/><path d="M232 304c-56 0-110-12-156-42 52-8 106 0 150 18z" fill="url(#gA)" opacity=".85"/>';
+const LOGO_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00f5d4"/><stop offset="1" stop-color="#00bbf9"/></linearGradient><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00bbf9"/><stop offset="1" stop-color="#0077b6"/></linearGradient><linearGradient id="gV" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9d4edd"/><stop offset="1" stop-color="#7b2cbf"/></linearGradient><filter id="gl" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
++'<rect width="512" height="512" rx="112" fill="#0a0e17"/><rect x="3" y="3" width="506" height="506" rx="110" fill="none" stroke="#16263a" stroke-width="3"/>'
++'<g stroke="#15263b" stroke-width="3" fill="none"><path d="M40 400h110l30 30h120"/><path d="M472 112H362l-30-30H212"/><path d="M52 150h66l28-28"/><path d="M460 362h-66l-28 28"/></g><g fill="#15263b"><circle cx="40" cy="400" r="5"/><circle cx="472" cy="112" r="5"/><circle cx="52" cy="150" r="5"/><circle cx="460" cy="362" r="5"/></g>'
++'<g filter="url(#gl)">'+WING+'<g transform="matrix(-1 0 0 1 512 0)">'+WING+'</g><path d="M206 330V182l100 148V182" fill="none" stroke="url(#gA)" stroke-width="26" stroke-linejoin="miter" stroke-miterlimit="10"/><path d="M190 358h38l28 34 28-34h38l-66 72z" fill="url(#gV)"/></g></svg>';
+const LOGO_URI='data:image/svg+xml,'+encodeURIComponent(LOGO_SVG);
+$('#logoimg').src=LOGO_URI;
+function raster(n){return new Promise(ok=>{try{const i=new Image();i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=n;c.getContext('2d').drawImage(i,0,0,n,n);ok(c.toDataURL('image/png'))}catch(e){ok(null)}};i.onerror=()=>ok(null);i.src=LOGO_URI}catch(e){ok(null)}})}
+let swTxt='Offline: checking…';
+function net(){const on=navigator.onLine,n=$('#net');n.className=on?'on':'off';n.querySelector('.t').textContent=on?'Online':'Offline';n.title=(on?'Online':'Offline (work is saved locally)')+' · '+swTxt}
+function setSw(t){swTxt=t;$('#sof').textContent=t;net()}
+async function setupManifest(){
+ const add=(rel,href,type)=>{const l=document.createElement('link');l.rel=rel;l.href=href;if(type)l.type=type;document.head.append(l);return l};
+ add('icon',LOGO_URI,'image/svg+xml');const touch=add('apple-touch-icon',LOGO_URI);
+ const [p180,p192,p512]=await Promise.all([raster(180),raster(192),raster(512)]);
+ if(p180)touch.href=p180;
+ if(document.querySelector('link[rel=manifest]'))return;
+ if(!/^https?:$/.test(location.protocol)){log('sys','PWA manifest skipped: needs http(s) (not file:// or content://).');return}
+ try{const icons=[{src:LOGO_URI,sizes:'512x512',type:'image/svg+xml',purpose:'any'}];
+  if(p192)icons.push({src:p192,sizes:'192x192',type:'image/png',purpose:'any'});
+  if(p512)icons.push({src:p512,sizes:'512x512',type:'image/png',purpose:'any'});
+  const base=new URL('./',location.href).href;
+  const m={name:'Nexus Code Studio',short_name:'Nexus IDE',description:'Lightweight offline code editor, live preview and WebGL 2.0 shader studio',start_url:base,scope:base,display:'standalone',background_color:'#0a0e17',theme_color:'#0a0e17',orientation:'any',icons};
+  add('manifest',URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'})))
+ }catch(e){log('warn','Manifest setup failed: '+e.message)}}
+async function setupSW(){
+ if(!('serviceWorker' in navigator)||!isSecureContext){setSw('Offline: unavailable ('+(isSecureContext?'no SW support':'needs HTTPS')+')');return}
+ let reg=null,how='';
+ try{reg=await navigator.serviceWorker.register(URL.createObjectURL(new Blob([SW_SRC],{type:'text/javascript'})),{scope:'./'});how='embedded blob'}catch(e){}
+ if(!reg){try{reg=await navigator.serviceWorker.register('./sw.js',{scope:'./'});how='sw.js'}
+  catch(e){setSw('Offline: not active');log('warn','Service worker not registered ('+e.name+'). Browsers reject blob service workers; place sw.js next to index.html and serve over HTTPS or localhost.');return}}
+ const verify=async()=>{try{const hit=await caches.match('./');setSw(reg.active&&reg.active.state==='activated'&&hit?'Offline-ready':'Offline: caching…')}catch(e){setSw('Offline: unverified')}};
+ navigator.serviceWorker.addEventListener('controllerchange',verify);
+ [reg.installing,reg.waiting].forEach(w=>w&&w.addEventListener('statechange',verify));
+ log('sys','Service worker registered via '+how+'.');
+ navigator.serviceWorker.ready.then(verify)}
+let dp=null,lastFocus=null;const inst=$('#inst');
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function platform(){const u=navigator.userAgent;if(/iPad|iPhone|iPod/.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return'ios';if(/Android/.test(u))return'android';if(/Firefox\//.test(u))return'firefox';if(/Safari\//.test(u)&&!/Chrome|Chromium|Edg/.test(u))return'safari';return'desktop'}
+const GUIDE={
+ ios:['Tap the Share button ⬆️ in Safari’s toolbar (use Safari; other iOS browsers vary).','Scroll down, tap “Add to Home Screen”, then tap Add.'],
+ android:['Open your browser menu (⋮).','Tap “Install app” or “Add to Home screen”.'],
+ desktop:['Look for the install icon at the right end of the address bar, or open the browser menu (⋮).','Choose “Install Nexus Code Studio” (Chrome) or “Apps → Install this site as an app” (Edge).'],
+ safari:['Open the File menu in Safari (Safari 17 or newer).','Choose “Add to Dock…”.'],
+ firefox:['Desktop Firefox can’t install web apps.','Open this page in Chrome or Edge to install it, or bookmark it.']};
+function openGuide(){lastFocus=document.activeElement;const ol=$('#ims');ol.textContent='';GUIDE[platform()].forEach(t=>{const li=document.createElement('li');li.textContent=t;ol.append(li)});
+ $('#imw').textContent=(!isSecureContext||!/^https?:$/.test(location.protocol)?'Installing needs HTTPS or localhost; this page is not on a secure web origin. ':'')+(window.top!==window.self?'This page is embedded in another page; open it directly to install. ':'');
+ $('#im').classList.add('on');document.body.classList.add('lock');$('#img').focus()}
+function closeGuide(){$('#im').classList.remove('on');document.body.classList.remove('lock');if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$('#imx').onclick=$('#img').onclick=closeGuide;
+$('#im').addEventListener('click',e=>{if(e.target.id==='im')closeGuide()});
+addEventListener('keydown',e=>{if(!$('#im').classList.contains('on'))return;if(e.key==='Escape')closeGuide();else if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('#img')?$('#imx'):$('#img')).focus()}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+addEventListener('appinstalled',()=>{dp=null;inst.hidden=true;log('sys','App installed.')});
+inst.onclick=async()=>{if(!dp)return openGuide();const p=dp;dp=null;try{await p.prompt();const r=await p.userChoice;log('sys','Install '+(r.outcome==='accepted'?'accepted':'dismissed'))}catch(e){log('warn','Install prompt failed: '+e.message);openGuide()}};
+inst.hidden=standalone();
+addEventListener('online',net);addEventListener('offline',net);net();
+addEventListener('pagehide',()=>save(true));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save(true)});
+setupManifest();setupSW().catch(e=>setSw('Offline: error ('+e.name+')'));
+
+/* ---------- init ---------- */
+/* ---------- settings, projects (IndexedDB), export, find ---------- */
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p)a.startsWith('aria-')?e.setAttribute(a,p[a]):e[a]=p[a];e.append(...k);return e};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let db=null,gLast=null;
+const idbReq=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const store=(n,m)=>db.transaction(n,m||'readonly').objectStore(n);
+function idbOpen(){return new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('not supported'));let q;try{q=indexedDB.open('nexus-code-studio',1)}catch(e){return no(e)}
+ q.onupgradeneeded=()=>{q.result.createObjectStore('projects',{keyPath:'id'});q.result.createObjectStore('meta')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);q.onblocked=()=>no(new Error('blocked'))})}
+function fail(e){status('Save failed');if(!warned){warned=true;log('error','Storage error: '+((e&&e.message)||e))}}
+function persist(){P.updated=Date.now();
+ if(!db){try{localStorage.setItem(KEY,JSON.stringify(P));status('Saved (local fallback)')}catch(e){fail(e)}return}
+ try{const t=db.transaction(['projects','meta'],'readwrite');t.objectStore('projects').put(P);t.objectStore('meta').put(P.id,'current');t.oncomplete=()=>status('Saved');t.onerror=t.onabort=()=>fail(t.error)}catch(e){fail(e)}}
+function applyProject(){P.open=(P.open||[]).filter(n=>n in P.files);if(!(P.active in P.files))P.active=P.open[0]||null;
+ $('#pname').textContent=P.name;$('#proj').textContent=P.name;$('#out').textContent='';renderTree();renderTabs();
+ if(P.active)openFile(P.active);else{ta.value='';ta.disabled=true;paint()}
+ run(false);shaderProjectChanged()}
+async function boot(){
+ try{db=await idbOpen();let all=await idbReq(store('projects').getAll());
+  if(!all.length){P.id=P.id||uid();await idbReq(store('projects','readwrite').put(P));all=[P]}
+  const cur=await idbReq(store('meta').get('current'));P=all.find(p=>p.id===cur)||all[0]}
+ catch(e){db=null;log('warn','IndexedDB unavailable, using localStorage: '+e.message)}
+ if(!P.id)P.id=uid();applyProject()}
+
+/* panels */
+function openPanel(t,fill){gLast=document.activeElement;$('#gt').textContent=t;const c=$('#gc');c.textContent='';fill(c);$('#gm').classList.add('on');document.body.classList.add('lock');$('#gx').focus()}
+function closePanel(){$('#gm').classList.remove('on');document.body.classList.remove('lock');if(gLast&&gLast.focus)gLast.focus()}
+$('#gx').onclick=closePanel;$('#gm').addEventListener('click',e=>{if(e.target.id==='gm')closePanel()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#gm').classList.contains('on')&&!e.target.closest('#ov'))closePanel()});
+
+/* settings */
+const FIELDS=[['Theme','select','theme',['dark','light']],['Font size','select','fs',[11,12,13,14,15,16,18,20]],['Tab size','select','tab',[2,4,8]],['Autosave','check','autosave']];
+function saveS(){try{localStorage.setItem('nexus.settings',JSON.stringify(S))}catch(e){}}
+function applySettings(){const r=document.documentElement,fs=isDesktop()?S.fs:Math.max(S.fs,16);r.dataset.theme=S.theme;r.style.setProperty('--fs',fs+'px');r.style.setProperty('--lh',Math.round(fs*1.55)+'px');r.style.setProperty('--tab',S.tab);
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=S.theme==='light'?'#F8FAFC':'#0a0e17';paint()}
+function setS(k,v){S[k]=v;saveS();applySettings();if(k==='autosave'&&v)save()}
+function openSettings(){openPanel('Settings',c=>{FIELDS.forEach(([l,t,k,o])=>{const lab=el('label',{className:'sr'});let i;
+  if(t==='select'){i=el('select',{},...o.map(v=>el('option',{value:v,textContent:v})));i.value=S[k];i.onchange=()=>setS(k,typeof SETD[k]==='number'?+i.value:i.value)}
+  else{i=el('input',{type:'checkbox',checked:S[k]});i.onchange=()=>setS(k,i.checked)}
+  lab.append(el('span',{textContent:l}),i);c.append(lab)});
+ c.append(el('button',{textContent:'Reset settings',onclick:()=>{Object.assign(S,SETD);saveS();applySettings();openSettings()}}))})}
+matchMedia('(min-width:900px)').addEventListener('change',applySettings);
+
+/* projects */
+async function openProjects(){
+ if(!db)return openPanel('Projects',c=>c.append(el('p',{textContent:'Multiple projects need IndexedDB, which is unavailable here. Your single project is saved in localStorage.'})));
+ const all=(await idbReq(store('projects').getAll())).sort((a,b)=>(b.updated||0)-(a.updated||0));
+ openPanel('Projects',c=>{all.forEach(p=>{const r=el('div',{className:'pr'});
+  r.append(el('button',{className:'f'+(p.id===P.id?' on':''),textContent:p.name+' ('+Object.keys(p.files).length+' files)',onclick:()=>{closePanel();switchTo(p.id)}}),
+   el('button',{className:'i',textContent:'✎','aria-label':'Rename '+p.name,onclick:()=>ask('Rename project','',p.name,v=>renameProj(p,v))}),
+   el('button',{className:'i',textContent:'✕','aria-label':'Delete '+p.name,onclick:()=>{if(all.length<2)return log('warn','Keep at least one project.');ask('Delete "'+p.name+'"?','All its files will be removed.',null,()=>delProj(p.id),'Delete')}}));c.append(r)});
+  c.append(el('button',{textContent:'＋ New project',onclick:()=>ask('New project','','Untitled',newProj)}))})}
+async function switchTo(id){persist();const p=await idbReq(store('projects').get(id));if(p){P=p;applyProject()}}
+function newProj(v){const n=v.trim();if(!n)return;persist();P={id:uid(),name:n,files:{...STARTER},open:['index.html','style.css','script.js'],active:'index.html'};persist();closePanel();applyProject()}
+function renameProj(p,v){const n=v.trim();if(!n)return;const t=p.id===P.id?P:p;t.name=n;if(t===P){$('#pname').textContent=n;$('#proj').textContent=n}t.updated=Date.now();idbReq(store('projects','readwrite').put(t)).then(openProjects,fail)}
+async function delProj(id){try{await idbReq(store('projects','readwrite').delete(id));if(id===P.id){P=(await idbReq(store('projects').getAll()))[0];applyProject()}openProjects()}catch(e){fail(e)}}
+
+/* export */
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc=b=>{let c=-1;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0};
+function zip(files){const enc=new TextEncoder(),parts=[],cd=[];let off=0;const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+ for(const [n,c] of Object.entries(files)){const nb=enc.encode(n),bd=enc.encode(c),cr=crc(bd);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,cr,true);h.setUint32(18,bd.length,true);h.setUint32(22,bd.length,true);h.setUint16(26,nb.length,true);
+  parts.push(h.buffer,nb,bd);
+  const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x800,true);e.setUint16(12,tm,true);e.setUint16(14,dt,true);e.setUint32(16,cr,true);e.setUint32(20,bd.length,true);e.setUint32(24,bd.length,true);e.setUint16(28,nb.length,true);e.setUint32(42,off,true);
+  cd.push(e.buffer,nb);off+=30+nb.length+bd.length}
+ const cnt=Object.keys(files).length,cdl=cd.reduce((a,b)=>a+b.byteLength,0),end=new DataView(new ArrayBuffer(22));
+ end.setUint32(0,0x06054b50,true);end.setUint16(8,cnt,true);end.setUint16(10,cnt,true);end.setUint32(12,cdl,true);end.setUint32(16,off,true);
+ return new Blob([...parts,...cd,end.buffer],{type:'application/zip'})}
+function dl(blob,name){try{const a=el('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);log('sys','Export requested: '+name)}catch(e){log('error','Export failed: '+e.message)}}
+function openExport(){const fn=P.name.replace(/[^\w.-]+/g,'_'),html=()=>{const h=build(false);if(h===null)log('error','No HTML file in this project to export.');return h};
+ openPanel('Export',c=>c.append(el('p',{textContent:'Downloads are blocked inside the Claude preview; they work in the deployed or installed index.html.'}),
+  el('button',{textContent:'⬇ ZIP (all files, folders kept)',onclick:()=>dl(zip(P.files),fn+'.zip')}),
+  el('button',{textContent:'⬇ Standalone HTML (CSS and JS inlined)',onclick:()=>{const h=html();if(h!==null)dl(new Blob([h],{type:'text/html'}),fn+'.html')}}),
+  el('button',{textContent:'⧉ Copy standalone HTML',onclick:()=>{const h=html();if(h!==null)navigator.clipboard.writeText(h).then(()=>log('sys','Copied HTML to clipboard'),e=>log('error','Copy failed: '+e.message))}})))}
+
+/* find and replace */
+const fb=$('#fb'),fi=$('#fi'),ri=$('#ri');
+function fcount(){const q=fi.value;$('#fc').textContent=q?(ta.value.split(q).length-1)+' found':''}
+function openFind(rep){if(!P.active)return;fb.hidden=false;const s=ta.value.slice(ta.selectionStart,ta.selectionEnd);if(s&&!s.includes('\n'))fi.value=s;fcount();const i=rep?ri:fi;i.focus();i.select()}
+function closeFind(){fb.hidden=true;ta.focus()}
+function findNext(back){const q=fi.value,v=ta.value;if(!q)return false;let i=back?v.lastIndexOf(q,ta.selectionStart-1):v.indexOf(q,ta.selectionEnd);
+ if(i<0)i=back?v.lastIndexOf(q):v.indexOf(q);if(i<0){$('#fc').textContent='No match';return false}
+ ta.setSelectionRange(i,i+q.length);const ln=v.slice(0,i).split('\n').length-1,lh=parseFloat(getComputedStyle(ta).lineHeight)||20;
+ if(ln*lh<ta.scrollTop||(ln+1)*lh>ta.scrollTop+ta.clientHeight-lh)ta.scrollTop=Math.max(0,ln*lh-ta.clientHeight/2);syncScroll();caret();fcount();return true}
+function replaceOne(){const q=fi.value;if(!q)return;if(ta.value.slice(ta.selectionStart,ta.selectionEnd)!==q&&!findNext())return;ta.focus();insert(ri.value);findNext()}
+function replaceAll(){const q=fi.value,n=q?ta.value.split(q).length-1:0;if(!n)return;ta.focus();ta.select();insert(ta.value.split(q).join(ri.value));fcount();$('#fc').textContent=n+' replaced'}
+fi.addEventListener('input',fcount);
+fb.addEventListener('keydown',e=>{if(e.key==='Escape')closeFind();else if(e.key==='Enter'&&e.target===fi){e.preventDefault();findNext(e.shiftKey)}});
+$('#fn').onclick=()=>findNext(false);$('#fv').onclick=()=>findNext(true);$('#fr').onclick=replaceOne;$('#fall').onclick=replaceAll;$('#fx').onclick=closeFind;
+const fbtn=el('button',{textContent:'🔍','aria-label':'Find and replace',onclick:()=>openFind(false)});fbtn.addEventListener('pointerdown',e=>e.preventDefault());$('#sym').prepend(fbtn);
+$('#bproj').onclick=openProjects;$('#bexp').onclick=openExport;$('#bset').onclick=openSettings;
+/* ---------- Shader Studio (WebGL 2.0) ---------- */
+const DEF_VERT='#version 300 es\nin vec2 a_pos;\nvoid main(){\n  gl_Position=vec4(a_pos,0.0,1.0);\n}\n';
+const DEF_FRAG=`#version 300 es
+precision highp float;
+uniform float u_time;
+uniform vec2 u_resolution;
+uniform vec2 u_mouse;
+out vec4 outColor;
+void main(){
+  vec2 uv=(gl_FragCoord.xy-0.5*u_resolution)/u_resolution.y;
+  vec2 m=(u_mouse-0.5*u_resolution)/u_resolution.y;
+  vec3 col=vec3(0.0);
+  for(int i=0;i<4;i++){
+    float fi=float(i);
+    uv+=0.35*sin(uv.yx*3.0+u_time*0.6+fi*1.7);
+    col+=0.5+0.5*cos(6.2831*(length(uv)*0.6+fi*0.15+u_time*0.08+vec3(0.0,0.33,0.67)));
+  }
+  col/=4.0;
+  col*=smoothstep(1.4,0.0,length(gl_FragCoord.xy/u_resolution-0.5)*2.0);
+  col+=0.25*exp(-8.0*length(uv*0.0+(gl_FragCoord.xy-0.5*u_resolution)/u_resolution.y-m));
+  outColor=vec4(col,1.0);
+}
+`;
+const SH={on:false,dispose:false,gl:null,cv:null,prog:null,vao:null,buf:null,u:{},raf:0,run:true,mouse:[0,0],t0:0,pt:0,fr:0,ft:0,ro:null,ac:null,tab:'frag',dt:0};
+const sf=$('#sfrag'),sv=$('#svert'),sd=$('#sdiag'),stage=$('#sstage');
+const smsg=t=>{$('#smsg').textContent=t};
+function diag(t,ok){sd.textContent=t;sd.className=ok?'ok':''}
+function shaderFiles(){let add=false;if(!('shader.frag' in P.files)){P.files['shader.frag']=DEF_FRAG;add=true}if(!('shader.vert' in P.files)){P.files['shader.vert']=DEF_VERT;add=true}if(add){renderTree();save()}}
+function loadShaderText(){shaderFiles();sf.value=P.files['shader.frag'];sv.value=P.files['shader.vert']}
+function setupGL(){const gl=SH.gl;SH.prog=null;SH.vao=gl.createVertexArray();gl.bindVertexArray(SH.vao);SH.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,SH.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)}
+function resize(){const cv=SH.cv;if(!cv)return;const d=Math.min(devicePixelRatio||1,2),sc=S.scale||0.75,w=Math.max(1,Math.floor(stage.clientWidth*d*sc)),h=Math.max(1,Math.floor(stage.clientHeight*d*sc));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}$('#sres').textContent=w+'×'+h}
+function compileNow(){const gl=SH.gl;if(!gl||gl.isContextLost())return;
+ const mk=(t,src)=>{const x=gl.createShader(t);gl.shaderSource(x,src);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)){const l=gl.getShaderInfoLog(x)||'unknown error';gl.deleteShader(x);return{err:l}}return{x}};
+ const v=mk(gl.VERTEX_SHADER,sv.value),f=mk(gl.FRAGMENT_SHADER,sf.value),errs=[];
+ if(v.err)errs.push('Vertex shader:\n'+v.err);if(f.err)errs.push('Fragment shader:\n'+f.err);
+ const keep=SH.prog?'\n(still showing the last working shader)':'';
+ if(errs.length){[v.x,f.x].forEach(x=>x&&gl.deleteShader(x));return diag(errs.join('\n')+keep,false)}
+ const p=gl.createProgram();gl.attachShader(p,v.x);gl.attachShader(p,f.x);gl.bindAttribLocation(p,0,'a_pos');gl.linkProgram(p);gl.deleteShader(v.x);gl.deleteShader(f.x);
+ if(!gl.getProgramParameter(p,gl.LINK_STATUS)){const l=gl.getProgramInfoLog(p)||'unknown error';gl.deleteProgram(p);return diag('Link error:\n'+l+keep,false)}
+ if(SH.prog)gl.deleteProgram(SH.prog);SH.prog=p;SH.u={t:gl.getUniformLocation(p,'u_time'),r:gl.getUniformLocation(p,'u_resolution'),m:gl.getUniformLocation(p,'u_mouse')};diag('✓ Compiled and linked',true)}
+function sframe(ts){SH.raf=requestAnimationFrame(sframe);const gl=SH.gl;if(!SH.prog||!gl||gl.isContextLost())return;
+ gl.viewport(0,0,SH.cv.width,SH.cv.height);gl.useProgram(SH.prog);
+ if(SH.u.t)gl.uniform1f(SH.u.t,(ts-SH.t0)/1000);if(SH.u.r)gl.uniform2f(SH.u.r,SH.cv.width,SH.cv.height);if(SH.u.m)gl.uniform2f(SH.u.m,SH.mouse[0],SH.mouse[1]);
+ gl.bindVertexArray(SH.vao);gl.drawArrays(gl.TRIANGLES,0,3);
+ SH.fr++;if(ts-SH.ft>=500){$('#sfps').textContent=Math.round(SH.fr*1000/(ts-SH.ft))+' FPS';SH.fr=0;SH.ft=ts}}
+function startLoop(){if(SH.raf||!SH.run||!SH.on||document.hidden)return;const n=performance.now();SH.t0=n-SH.pt;SH.ft=n;SH.fr=0;SH.raf=requestAnimationFrame(sframe)}
+function stopLoop(){if(SH.raf){SH.pt=performance.now()-SH.t0;cancelAnimationFrame(SH.raf);SH.raf=0}}
+function initGL(){
+ SH.ac=new AbortController();const sg={signal:SH.ac.signal};
+ const cv=document.createElement('canvas');cv.setAttribute('aria-label','Shader output');stage.prepend(cv);SH.cv=cv;
+ let gl=null;try{gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'})}catch(e){}
+ if(!gl){smsg('WebGL 2.0 is not available on this browser or device.');diag('WebGL 2.0 initialization failed.',false);return false}
+ SH.gl=gl;smsg('');
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(SH.dispose)return;stopLoop();smsg('WebGL context lost. Waiting for the browser to restore it…')},sg);
+ cv.addEventListener('webglcontextrestored',()=>{smsg('');setupGL();resize();compileNow();startLoop()},sg);
+ const mv=e=>{const r=cv.getBoundingClientRect();SH.mouse=[(e.clientX-r.left)/r.width*cv.width,(1-(e.clientY-r.top)/r.height)*cv.height]};
+ cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(x){}mv(e)},sg);cv.addEventListener('pointermove',mv,sg);
+ SH.ro=new ResizeObserver(resize);SH.ro.observe(stage);setupGL();return true}
+function enterShader(){if(SH.on)return;SH.on=true;SH.dispose=false;SH.pt=0;loadShaderText();$('#bsh').textContent='‹ Code';
+ if(!initGL())return;resize();SH.mouse=[SH.cv.width/2,SH.cv.height/2];compileNow();startLoop()}
+function leaveShader(){if(!SH.on)return;SH.on=false;SH.dispose=true;stopLoop();clearTimeout(SH.dt);if(SH.ro)SH.ro.disconnect();if(SH.ac)SH.ac.abort();
+ const gl=SH.gl;try{if(gl&&!gl.isContextLost()){gl.deleteProgram(SH.prog);gl.deleteBuffer(SH.buf);gl.deleteVertexArray(SH.vao);const x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}catch(e){}
+ if(SH.cv)SH.cv.remove();Object.assign(SH,{gl:null,cv:null,prog:null,vao:null,buf:null,ro:null,ac:null,raf:0});
+ $('#bsh').textContent='◈ Shader';$('#sfps').textContent='';exitFs()}
+function shaderHook(v){if(v==='shader')enterShader();else leaveShader()}
+function shaderProjectChanged(){if(SH.on){loadShaderText();compileNow()}}
+function exitFs(){stage.classList.remove('fs');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+function ins(t,x){t.focus();if(!document.execCommand('insertText',false,x)){t.setRangeText(x,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'))}}
+[['shader.frag',sf],['shader.vert',sv]].forEach(([n,t])=>{
+ t.addEventListener('input',()=>{P.files[n]=t.value;save();clearTimeout(SH.dt);SH.dt=setTimeout(compileNow,400)});
+ t.addEventListener('keydown',e=>{if(e.key==='Tab'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();ins(t,' '.repeat(S.tab))}})});
+$('#stabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;SH.tab=b.dataset.t;sf.hidden=SH.tab!=='frag';sv.hidden=SH.tab!=='vert';[...$('#stabs').children].forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',String(x===b))})});
+['{','}',';','(',')','[',']','.',',','=','+','-','*','/','vec2','vec3','vec4','float'].forEach(x=>{const b=el('button',{textContent:x,'aria-label':'Insert '+x,onclick:()=>ins(SH.tab==='frag'?sf:sv,x)});b.addEventListener('pointerdown',e=>e.preventDefault());$('#ssym').append(b)});
+$('#splay').onclick=()=>{SH.run=!SH.run;$('#splay').textContent=SH.run?'⏸ Stop':'▶ Start';$('#splay').setAttribute('aria-pressed',String(SH.run));SH.run?startLoop():stopLoop()};
+$('#sreset').onclick=()=>ask('Reset shaders?','Both shaders return to the default example.',null,()=>{sf.value=P.files['shader.frag']=DEF_FRAG;sv.value=P.files['shader.vert']=DEF_VERT;save();SH.pt=0;compileNow()},'Reset');
+$('#sscale').value=String(S.scale||0.75);$('#sscale').onchange=e=>{setS('scale',+e.target.value);resize()};
+$('#sfs').onclick=()=>{if(stage.classList.contains('fs')||document.fullscreenElement)exitFs();else if(stage.requestFullscreen)stage.requestFullscreen().catch(()=>stage.classList.add('fs'));else stage.classList.add('fs')};
+$('#sfsx').onclick=exitFs;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&stage.classList.contains('fs'))exitFs()});
+document.addEventListener('visibilitychange',()=>{if(!SH.on)return;document.hidden?stopLoop():startLoop()});
+$('#bsh').onclick=()=>view(document.body.dataset.view==='shader'?'editor':'shader');
+applySettings();boot();log('sys','Nexus Code Studio ready. Press ▶ Run (Ctrl/Cmd+R).');
+})();
+</script>
+</body>
+</html>
